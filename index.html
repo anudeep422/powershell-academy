@@ -60,7 +60,7 @@ body.light .toolbar input{background:#fff;color:#172338}
   <button class="secondary" onclick="exportProgress()">Export my progress</button>
  </div>
  <nav id="menu">
-  <a href="#start" class="active">Start here</a><a href="#basics">1. Fundamentals</a><a href="#objects">2. Objects & pipeline</a><a href="#variables">3. Variables & logic</a><a href="#files">4. Files & services</a><a href="#remote">5. Remote administration</a><a href="#ad">6. Active Directory</a><a href="#scripts">7. Functions & scripts</a><a href="#advanced">8. Advanced practice</a><a href="#patching">9. Patch validation</a><a href="#software">10. Software inventory</a><a href="#vmware">11. VMware PowerCLI</a><a href="#playground">12. Script playground</a><a href="#labs">13. Real-world labs</a><a href="#simulator">14. Troubleshooting simulator</a><a href="#interview">15. Interview preparation</a><a href="#hands-on-labs">16. Hands-on labs</a><a href="#quiz">Knowledge check</a>
+  <a href="#start" class="active">Start here</a><a href="#basics">1. Fundamentals</a><a href="#objects">2. Objects & pipeline</a><a href="#variables">3. Variables & logic</a><a href="#files">4. Files & services</a><a href="#remote">5. Remote administration</a><a href="#ad">6. Active Directory</a><a href="#scripts">7. Functions & scripts</a><a href="#advanced">8. Advanced practice</a><a href="#patching">9. Patch validation</a><a href="#software">10. Software inventory</a><a href="#vmware">11. VMware PowerCLI</a><a href="#playground">12. Script playground</a><a href="#labs">13. Real-world labs</a><a href="#simulator">14. Troubleshooting simulator</a><a href="#interview">15. Interview preparation</a><a href="#hands-on-labs">16. Hands-on labs</a><a href="#script-generator">17. Script generator</a><a href="#quiz">Knowledge check</a>
  </nav>
  <p class="small">Your completion progress is saved in this browser.</p>
  <button class="secondary" onclick="resetProgress()">Reset progress</button>
@@ -483,6 +483,34 @@ $inventory | Export-Csv '.\SoftwareInventory.csv' -NoTypeInformation</div>
  </div>
 </section>
 
+
+<section id="script-generator">
+ <h2>17. PowerShell script generator</h2>
+ <p class="lead">Choose a common Windows administration task, enter your parameters and generate a PowerShell script with validation, logging and error handling. Review it before running.</p>
+ <div class="note"><b>Important:</b> Generated scripts are templates, not production-approved changes. Test in a lab, review every command, use least privilege and obtain change approval. This generator does not execute commands or connect to your servers.</div>
+ <div class="card">
+  <label for="generatorTask"><b>Choose a task</b></label>
+  <select id="generatorTask" onchange="updateGeneratorFields()" style="width:100%;padding:11px;margin:8px 0;border-radius:8px;background:#081321;color:var(--text);border:1px solid var(--line)">
+   <option value="service">Check or restart a Windows service</option>
+   <option value="uptime">Collect server uptime</option>
+   <option value="disk">Check disk free space</option>
+   <option value="software">Collect installed software inventory</option>
+   <option value="aduser">Check Active Directory user and group details</option>
+   <option value="patch">Validate a Windows hotfix/KB</option>
+  </select>
+  <div id="generatorFields"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+   <button onclick="generateAdminScript()">Generate script</button>
+   <button class="secondary" onclick="copyGeneratedScript()">Copy script</button>
+   <button class="secondary" onclick="downloadGeneratedScript()">Download .ps1</button>
+  </div>
+ </div>
+ <div class="card" style="margin-top:14px">
+  <div class="lesson-head"><h3>Generated PowerShell script</h3><span class="small" id="generatorStatus">Ready to generate</span></div>
+  <textarea id="generatedScript" rows="18" spellcheck="false" style="width:100%;padding:12px;border-radius:9px;border:1px solid var(--line);background:#07101d;color:#c8e6ff;font:13px/1.6 ui-monospace,Consolas,monospace" placeholder="Your generated script will appear here..."></textarea>
+ </div>
+</section>
+
 <section id="quiz">
  <h2>Knowledge check</h2><p class="lead">Choose the best answer.</p>
  <p><b>Which cmdlet filters objects in a pipeline?</b></p>
@@ -560,7 +588,141 @@ function loadScenario(k){const x=scenarios[k];document.getElementById('scenarioB
 function checkScenario(){const k=document.getElementById('scenarioSelect').value,x=scenarios[k],a=document.querySelector('input[name="scenarioAnswer"]:checked');if(!a){document.getElementById('scenarioFeedback').textContent='Choose an answer first.';return}if(!scenarioAnswered[k]&&Number(a.value)===x.correct)scenarioScore++;scenarioAnswered[k]=true;document.getElementById('scenarioFeedback').textContent=(Number(a.value)===x.correct?'Correct. ':'Review this choice. ')+x.why;document.getElementById('scenarioScore').textContent='Score: '+scenarioScore+' / 6';}
 function showScenarioHint(){const k=document.getElementById('scenarioSelect').value;document.getElementById('scenarioFeedback').textContent='Hint: '+scenarios[k].hint}
 function nextScenario(){const e=document.getElementById('scenarioSelect');e.selectedIndex=(e.selectedIndex+1)%e.options.length;loadScenario(e.value)}
-\nloadScenario(document.getElementById('scenarioSelect').value);\n
+\nloadScenario(document.getElementById('scenarioSelect').value);
+
+const generatorFieldDefs={
+service:[['servers','Server names (comma separated)','SERVER01,SERVER02'],['serviceName','Service name','Spooler'],['action','Action','Check only']],
+uptime:[['servers','Server names (comma separated)','SERVER01,SERVER02']],
+disk:[['servers','Server names (comma separated)','SERVER01,SERVER02'],['threshold','Low free-space threshold (%)','15']],
+software:[['servers','Server names (comma separated)','SERVER01,SERVER02']],
+aduser:[['user','AD username (sAMAccountName)','jdoe'],['server','Optional domain controller (blank = default)','']],
+patch:[['servers','Server names (comma separated)','SERVER01,SERVER02'],['kb','KB number (example KB503xxxx)','KB503xxxx']]
+};
+function updateGeneratorFields(){
+ const task=document.getElementById('generatorTask').value,fields=generatorFieldDefs[task];
+ document.getElementById('generatorFields').innerHTML=fields.map(f=>'<label style="display:block;margin-top:10px"><span class="small">'+f[1]+'</span><input type="text" id="gen_'+f[0]+'" value="'+f[2].replace(/"/g,'&quot;')+'" style="width:100%;padding:10px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#081321;color:var(--text)"></label>').join('');
+ if(task==='service')document.getElementById('generatorFields').innerHTML+='<label style="display:block;margin-top:10px"><input type="checkbox" id="gen_confirmRestart"> I explicitly want a restart command included (review and approve before use)</label>';
+}
+function genValue(k){return document.getElementById('gen_'+k)?.value.trim()||''}
+function psQuote(s){return "'"+String(s).replace(/'/g,"''")+"'"}
+function generateAdminScript(){
+ const task=document.getElementById('generatorTask').value;
+ const raw=genValue('servers');
+ const servers=raw.split(',').map(x=>x.trim()).filter(Boolean);
+ let body='';
+ const header=`# Generated by PowerShell Academy
+# Review this script and test in a non-production environment first.
+# This script does not run automatically from the website.
+$ErrorActionPreference = 'Stop'
+$LogPath = Join-Path $PSScriptRoot ("AdminTask_{0:yyyyMMdd_HHmmss}.log" -f (Get-Date))
+Start-Transcript -Path $LogPath -Append
+try {
+`;
+ const footer=`
+}
+catch {
+    Write-Error $_
+}
+finally {
+    Stop-Transcript
+}
+`;
+ if(['service','uptime','disk','software','patch'].includes(task)&&!servers.length){alert('Enter at least one server name.');return}
+ const serverLiteral='@('+servers.map(psQuote).join(', ')+')';
+ if(task==='service'){
+  const name=genValue('serviceName');if(!name){alert('Enter a service name.');return}
+  const restart=document.getElementById('gen_confirmRestart').checked;
+  body=`$Servers = ${serverLiteral}
+$ServiceName = ${psQuote(name)}
+foreach ($Computer in $Servers) {
+    try {
+        $Service = Get-Service -ComputerName $Computer -Name $ServiceName -ErrorAction Stop
+        [pscustomobject]@{ ComputerName=$Computer; Name=$Service.Name; Status=$Service.Status; StartType=$Service.StartType }
+        ${restart?'# CHANGE: Restart only after confirming impact and approval.\n        # Restart-Service is intentionally not invoked remotely by this template.\n        # Use an approved maintenance workflow for the restart.':'# Check-only mode: no service state is changed.'}
+    }
+    catch { Write-Warning "$Computer : $($_.Exception.Message)" }
+}`;
+ }else if(task==='uptime'){
+  body=`$Servers = ${serverLiteral}
+foreach ($Computer in $Servers) {
+    try {
+        Invoke-Command -ComputerName $Computer -ScriptBlock {
+            $OS = Get-CimInstance Win32_OperatingSystem
+            [pscustomobject]@{ ComputerName=$env:COMPUTERNAME; LastBoot=$OS.LastBootUpTime; Uptime=(Get-Date)-$OS.LastBootUpTime }
+        } -ErrorAction Stop
+    }
+    catch { Write-Warning "$Computer : $($_.Exception.Message)" }
+}`;
+ }else if(task==='disk'){
+  const threshold=Number(genValue('threshold'));if(!Number.isFinite(threshold)||threshold<1||threshold>99){alert('Threshold must be a number between 1 and 99.');return}
+  body=`$Servers = ${serverLiteral}
+$ThresholdPercent = ${threshold}
+foreach ($Computer in $Servers) {
+    try {
+        Invoke-Command -ComputerName $Computer -ScriptBlock {
+            Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" |
+                Select-Object @{N='ComputerName';E={$env:COMPUTERNAME}}, DeviceID,
+                    @{N='FreePercent';E={if ($_.Size -gt 0) {[math]::Round(100*$_.FreeSpace/$_.Size,2)} else {$null}}},
+                    @{N='FreeGB';E={[math]::Round($_.FreeSpace/1GB,2)}}
+        } -ErrorAction Stop | ForEach-Object {
+            if ($_.FreePercent -lt $ThresholdPercent) { Write-Warning "$($_.ComputerName) $($_.DeviceID) is below threshold: $($_.FreePercent)%" }
+            $_
+        }
+    }
+    catch { Write-Warning "$Computer : $($_.Exception.Message)" }
+}`;
+ }else if(task==='software'){
+  body=`$Servers = ${serverLiteral}
+$RegistryPaths = @('HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*')
+$Results = foreach ($Computer in $Servers) {
+    try {
+        Invoke-Command -ComputerName $Computer -ArgumentList (,$RegistryPaths) -ScriptBlock {
+            param($Paths)
+            foreach ($Path in $Paths) {
+                Get-ItemProperty -Path $Path -ErrorAction SilentlyContinue |
+                    Where-Object DisplayName |
+                    Select-Object @{N='ComputerName';E={$env:COMPUTERNAME}}, DisplayName, DisplayVersion, Publisher
+            }
+        } -ErrorAction Stop
+    }
+    catch { [pscustomobject]@{ComputerName=$Computer;DisplayName='QUERY FAILED';DisplayVersion=$_.Exception.Message;Publisher=''} }
+}
+$Results | Export-Csv -Path (Join-Path $PSScriptRoot 'SoftwareInventory.csv') -NoTypeInformation`;
+ }else if(task==='aduser'){
+  const user=genValue('user');if(!user){alert('Enter an AD username.');return}
+  const dc=genValue('server');
+  body=`Import-Module ActiveDirectory
+$Identity = ${psQuote(user)}
+${dc?'$Server = '+psQuote(dc):'$Server = $null'}
+$Parameters = @{Identity=$Identity;Properties='Enabled','LockedOut','LastLogonDate','MemberOf'}
+if ($Server) { $Parameters.Server = $Server }
+$ADUser = Get-ADUser @Parameters
+$ADUser | Select-Object SamAccountName, Enabled, LockedOut, LastLogonDate
+$ADUser.MemberOf | ForEach-Object { Get-ADGroup $_ -Server $Server -ErrorAction Stop | Select-Object Name, DistinguishedName }`;
+ }else if(task==='patch'){
+  const kb=genValue('kb');if(!/^KB[0-9A-Za-z-]+$/.test(kb)){alert('Enter a KB identifier such as KB503xxxx.');return}
+  body=`$Servers = ${serverLiteral}
+$KB = ${psQuote(kb)}
+foreach ($Computer in $Servers) {
+    try {
+        Invoke-Command -ComputerName $Computer -ArgumentList $KB -ScriptBlock {
+            param($UpdateId)
+            $OS = Get-CimInstance Win32_OperatingSystem
+            $Hotfix = Get-HotFix -Id $UpdateId -ErrorAction SilentlyContinue
+            [pscustomobject]@{ ComputerName=$env:COMPUTERNAME; KB=$UpdateId; Installed=[bool]$Hotfix; InstalledOn=$Hotfix.InstalledOn; LastBoot=$OS.LastBootUpTime; CheckedAt=Get-Date }
+        } -ErrorAction Stop
+    }
+    catch { Write-Warning "$Computer : $($_.Exception.Message)" }
+}`;
+ }
+ const script=header+body+footer;
+ document.getElementById('generatedScript').value=script;
+ document.getElementById('generatorStatus').textContent='Generated · Review before use';
+}
+async function copyGeneratedScript(){const s=document.getElementById('generatedScript').value;if(!s){alert('Generate a script first.');return}try{await navigator.clipboard.writeText(s);document.getElementById('generatorStatus').textContent='Copied to clipboard'}catch(e){alert('Clipboard unavailable. Select the script and copy it manually.')}}
+function downloadGeneratedScript(){const s=document.getElementById('generatedScript').value;if(!s){alert('Generate a script first.');return}const u=URL.createObjectURL(new Blob([s],{type:'text/plain'}));const a=document.createElement('a');a.href=u;a.download='PowerShell-Academy-Generated.ps1';a.click();URL.revokeObjectURL(u);}
+updateGeneratorFields();
+\n
 const interviewQuestions=[
 {t:"PowerShell",q:"Which cmdlet filters objects in the pipeline?",o:["Select-Object","Where-Object","Sort-Object"],a:1,e:"Where-Object evaluates a condition for each input object and passes matching objects onward."},
 {t:"PowerShell",q:"What does Get-Member help you discover?",o:["Object properties and methods","Installed Windows updates only","Firewall rules"],a:0,e:"Get-Member reveals an object's type, properties, methods and other members."},
