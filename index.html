@@ -363,7 +363,7 @@ Disconnect-VIServer -Confirm:$false</div></div>
   <p class="small">Run administrative commands only on systems where you have authorization. Validate against a lab server first.</p>
  </div>
 </section>
-\n
+
 <section id="hands-on-labs">
  <h2>16. PowerShell hands-on administration labs</h2>
  <p class="lead">Guided exercises based on common Windows Administrator tasks. Each lab has an objective, a safe workflow, commands to study and a validation checklist.</p>
@@ -757,7 +757,7 @@ foreach ($Computer in $Servers) {
 async function copyGeneratedScript(){const s=document.getElementById('generatedScript').value;if(!s){alert('Generate a script first.');return}try{await navigator.clipboard.writeText(s);document.getElementById('generatorStatus').textContent='Copied to clipboard'}catch(e){alert('Clipboard unavailable. Select the script and copy it manually.')}}
 function downloadGeneratedScript(){const s=document.getElementById('generatedScript').value;if(!s){alert('Generate a script first.');return}const u=URL.createObjectURL(new Blob([s],{type:'text/plain'}));const a=document.createElement('a');a.href=u;a.download='PowerShell-Academy-Generated.ps1';a.click();URL.revokeObjectURL(u);}
 updateGeneratorFields();
-\n
+
 const interviewQuestions=[
 {t:"PowerShell",q:"Which cmdlet filters objects in the pipeline?",o:["Select-Object","Where-Object","Sort-Object"],a:1,e:"Where-Object evaluates a condition for each input object and passes matching objects onward."},
 {t:"PowerShell",q:"What does Get-Member help you discover?",o:["Object properties and methods","Installed Windows updates only","Firewall rules"],a:0,e:"Get-Member reveals an object's type, properties, methods and other members."},
