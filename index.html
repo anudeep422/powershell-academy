@@ -60,7 +60,7 @@ body.light .toolbar input{background:#fff;color:#172338}
   <button class="secondary" onclick="exportProgress()">Export my progress</button>
  </div>
  <nav id="menu">
-  <a href="#start" class="active">Start here</a><a href="#basics">1. Fundamentals</a><a href="#objects">2. Objects & pipeline</a><a href="#variables">3. Variables & logic</a><a href="#files">4. Files & services</a><a href="#remote">5. Remote administration</a><a href="#ad">6. Active Directory</a><a href="#scripts">7. Functions & scripts</a><a href="#advanced">8. Advanced practice</a><a href="#patching">9. Patch validation</a><a href="#software">10. Software inventory</a><a href="#vmware">11. VMware PowerCLI</a><a href="#playground">12. Script playground</a><a href="#labs">13. Real-world labs</a><a href="#quiz">Knowledge check</a>
+  <a href="#start" class="active">Start here</a><a href="#basics">1. Fundamentals</a><a href="#objects">2. Objects & pipeline</a><a href="#variables">3. Variables & logic</a><a href="#files">4. Files & services</a><a href="#remote">5. Remote administration</a><a href="#ad">6. Active Directory</a><a href="#scripts">7. Functions & scripts</a><a href="#advanced">8. Advanced practice</a><a href="#patching">9. Patch validation</a><a href="#software">10. Software inventory</a><a href="#vmware">11. VMware PowerCLI</a><a href="#playground">12. Script playground</a><a href="#labs">13. Real-world labs</a><a href="#simulator">14. Troubleshooting simulator</a><a href="#quiz">Knowledge check</a>
  </nav>
  <p class="small">Your completion progress is saved in this browser.</p>
  <button class="secondary" onclick="resetProgress()">Reset progress</button>
@@ -302,6 +302,33 @@ Get-ItemProperty $paths -ErrorAction SilentlyContinue | Where-Object DisplayName
 Get-VM | Select-Object Name, PowerState, NumCpu, MemoryGB | Export-Csv .\VMInventory.csv -NoTypeInformation
 Disconnect-VIServer -Confirm:$false</div></div>
 <div class="note">For each lab, record the objective, command, expected output, actual result and errors. Use approved lab endpoints and credentials.</div></section>
+
+<section id="simulator">
+ <h2>14. Windows Server troubleshooting simulator</h2>
+ <p class="lead">Work through realistic incidents. Choose the safest next diagnostic step, read the feedback, and learn a repeatable troubleshooting approach.</p>
+ <div class="card" style="margin:14px 0">
+  <label for="scenarioSelect"><b>Select an incident</b></label>
+  <select id="scenarioSelect" onchange="loadScenario(this.value)" style="width:100%;padding:11px;margin-top:8px;border-radius:8px;background:#081321;color:var(--text);border:1px solid var(--line)">
+   <option value="winrm">Incident 1 · WinRM connection fails</option>
+   <option value="service">Incident 2 · Windows service is stopped</option>
+   <option value="disk">Incident 3 · Low disk space alert</option>
+   <option value="gpo">Incident 4 · Group Policy not applying</option>
+   <option value="iis">Incident 5 · IIS console cannot see server</option>
+   <option value="patch">Incident 6 · Patch validation mismatch</option>
+  </select>
+  <div id="scenarioBrief" style="margin-top:14px"></div>
+  <h3>What should you do first?</h3>
+  <div id="scenarioChoices"></div>
+  <p id="scenarioFeedback" class="answer" aria-live="polite"></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+   <button onclick="checkScenario()">Check my answer</button>
+   <button class="secondary" onclick="showScenarioHint()">Show hint</button>
+   <button class="secondary" onclick="nextScenario()">Next incident</button>
+  </div>
+  <p class="small" id="scenarioScore">Score: 0 / 6</p>
+ </div>
+ <div class="note"><b>Method:</b> Confirm scope and impact → collect evidence → isolate the layer → test a hypothesis → make an approved change → validate and document. Do not make production changes just to complete a quiz.</div>
+</section>
 <section id="quiz">
  <h2>Knowledge check</h2><p class="lead">Choose the best answer.</p>
  <p><b>Which cmdlet filters objects in a pipeline?</b></p>
@@ -365,7 +392,21 @@ async function copyPlayground(){const v=document.getElementById('scriptEditor').
 function downloadPlayground(){const v=document.getElementById('scriptEditor').value;if(!v.trim()){alert('Write or load a script first.');return}const u=URL.createObjectURL(new Blob([v],{type:'text/plain'}));const a=document.createElement('a');a.href=u;a.download='PowerShell-Lab.ps1';a.click();URL.revokeObjectURL(u)}
 function clearPlayground(){if(confirm('Clear the script editor?')){document.getElementById('scriptEditor').value='';document.getElementById('playgroundExample').value=''}}
 
-const links=[...document.querySelectorAll('nav a')];
+
+const scenarios={
+winrm:{brief:"A remote command to SERVER01 fails with a WinRM connection error. You do not yet know whether DNS, network, listener, firewall or permissions are responsible.",choices:["Immediately enable every firewall rule and restart WinRM.","Check name resolution and basic network reachability, then test the WinRM endpoint with Test-WSMan.","Reset the user's password."],correct:1,hint:"Start with connectivity and endpoint evidence before changing configuration.",why:"Correct. Establish whether the name resolves and the host is reachable, then use Test-WSMan. If that succeeds, investigate authentication, permissions and the remoting command. Avoid broad firewall changes."},
+service:{brief:"An application team reports that a Windows service is unavailable. The server is otherwise reachable.",choices:["Restart the service immediately in production.","Check service state, startup type, dependencies and recent related event logs.","Reboot the server."],correct:1,hint:"Gather service and event evidence before taking an action that may interrupt workloads.",why:"Correct. Get-Service or Get-CimInstance Win32_Service shows state and startup mode. Check dependencies and relevant System/Application events, then follow the approved recovery procedure."},
+disk:{brief:"Monitoring reports that drive D: on a production server has only 3% free space.",choices:["Delete the largest files you can find.","Measure disk usage by directory, identify known growth sources and confirm retention/ownership before cleanup.","Disable monitoring."],correct:1,hint:"Find what is consuming space and establish whether files are safe to remove.",why:"Correct. Quantify usage first, identify logs/temp/data growth, and confirm retention and application ownership. Do not delete unknown files or truncate active logs without approval."},
+gpo:{brief:"A user says a policy setting is not applying. Other policies appear to work.",choices:["Run gpresult /h to inspect applied and denied GPOs, then check scope, filtering and replication context.","Move the user to another OU immediately.","Run gpupdate /force repeatedly without collecting results."],correct:0,hint:"Find out which policies applied and why the expected policy was filtered or absent.",why:"Correct. Use gpresult /h and Group Policy operational logs. Verify user/computer scope, OU links, security filtering, WMI filters, inheritance and replication before changing links."},
+iis:{brief:"IIS Manager opens, but a web application administrator cannot see the expected server connection. Another administrator can.",choices:["Reinstall IIS on the server.","Compare the affected account's permissions and IIS Manager connection/remote-management configuration with the working account.","Delete and recreate the website."],correct:1,hint:"The difference between working and non-working accounts is useful evidence.",why:"Correct. Compare local group membership, IIS Manager permissions/delegation, remote management settings and whether the console is connected to the correct server. Do not reinstall IIS based on a console visibility issue."},
+patch:{brief:"Altiris reports a patch job completed, but your validation report does not show the expected update.",choices:["Assume the patch installed because the job says completed.","Check the target server, update identity/KB, install history, reboot state and Altiris execution details; capture timestamps and return codes.","Install the same update repeatedly."],correct:1,hint:"Reconcile evidence from the endpoint and patch platform for the same machine and time window.",why:"Correct. Verify hostname/identity, applicable KB or package, installation history, pending reboot and Altiris execution status/return code. A platform job status alone is not proof that the expected update is installed."}
+};
+let scenarioScore=0,scenarioAnswered={};
+function loadScenario(k){const x=scenarios[k];document.getElementById('scenarioBrief').textContent=x.brief;document.getElementById('scenarioChoices').innerHTML=x.choices.map((v,i)=>'<label style="display:block;padding:10px;margin:7px 0;border:1px solid var(--line);border-radius:8px"><input type="radio" name="scenarioAnswer" value="'+i+'"> '+v+'</label>').join('');document.getElementById('scenarioFeedback').textContent='';}
+function checkScenario(){const k=document.getElementById('scenarioSelect').value,x=scenarios[k],a=document.querySelector('input[name="scenarioAnswer"]:checked');if(!a){document.getElementById('scenarioFeedback').textContent='Choose an answer first.';return}if(!scenarioAnswered[k]&&Number(a.value)===x.correct)scenarioScore++;scenarioAnswered[k]=true;document.getElementById('scenarioFeedback').textContent=(Number(a.value)===x.correct?'Correct. ':'Review this choice. ')+x.why;document.getElementById('scenarioScore').textContent='Score: '+scenarioScore+' / 6';}
+function showScenarioHint(){const k=document.getElementById('scenarioSelect').value;document.getElementById('scenarioFeedback').textContent='Hint: '+scenarios[k].hint}
+function nextScenario(){const e=document.getElementById('scenarioSelect');e.selectedIndex=(e.selectedIndex+1)%e.options.length;loadScenario(e.value)}
+\nloadScenario(document.getElementById('scenarioSelect').value);\nconst links=[...document.querySelectorAll('nav a')];
 links.forEach(a=>a.addEventListener('click',()=>{links.forEach(x=>x.classList.remove('active'));a.classList.add('active')}));
 updateProgress();
 </script>
