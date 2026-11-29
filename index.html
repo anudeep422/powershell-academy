@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="A practical, interactive PowerShell learning path for Windows administrators.">
+<title>PowerShell Academy | Learn by Doing</title>
+<style>
+:root{--bg:#0b1220;--panel:#111c2e;--panel2:#17243a;--text:#e8eef8;--muted:#9fb0c8;--blue:#62a8ff;--cyan:#54d6d0;--line:#263750;--green:#67d69b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:26px max(5vw,20px);background:linear-gradient(120deg,#102a4c,#123b54 65%,#15354a);border-bottom:1px solid var(--line)}
+.top{max-width:1180px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:19px;letter-spacing:.3px}.logo span{color:var(--cyan)}
+.hero{max-width:1180px;margin:34px auto 12px}.eyebrow{color:var(--cyan);text-transform:uppercase;letter-spacing:2px;font-size:12px;font-weight:700}
+h1{font-size:clamp(30px,5vw,50px);line-height:1.1;margin:10px 0 14px}.hero p{max-width:720px;color:#c4d3e7;font-size:17px}
+.wrap{max-width:1180px;margin:28px auto;padding:0 20px;display:grid;grid-template-columns:270px 1fr;gap:22px}
+aside,.content,.card{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+aside{padding:18px;height:max-content;position:sticky;top:15px}aside h3{margin:0 0 12px;font-size:14px;color:var(--muted)}
+nav a{display:block;color:var(--text);text-decoration:none;padding:9px 11px;border-radius:9px;margin:3px 0}nav a:hover,nav a.active{background:#203653;color:#fff}
+.progress{height:8px;background:#263750;border-radius:9px;overflow:hidden;margin:10px 0}.bar{height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--cyan));transition:width .25s}
+.small{font-size:12px;color:var(--muted)}.content{padding:clamp(18px,3vw,32px);min-width:0}
+section{scroll-margin-top:20px;margin-bottom:36px}h2{font-size:25px;margin:0 0 10px}h3{margin:20px 0 8px}.lead{color:var(--muted);margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:18px 0}
+.card{padding:16px;background:var(--panel2)}.card strong{display:block;font-size:18px;color:var(--cyan)}.card p{color:var(--muted);margin:5px 0 0;font-size:13px}
+.code{position:relative;background:#07101d;border:1px solid #263750;border-radius:11px;padding:15px;margin:12px 0;overflow:auto;color:#c8e6ff;font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre}
+.copy{position:absolute;right:9px;top:8px;background:#233b59;color:#eaf3ff;border:0;border-radius:7px;padding:5px 9px;cursor:pointer}
+.note{border-left:3px solid var(--cyan);background:#10283a;padding:12px 14px;border-radius:0 9px 9px 0;color:#cfe5f4;margin:14px 0}
+.task{background:#10291f;border:1px solid #24553c;padding:14px;border-radius:10px;margin:14px 0}.task b{color:var(--green)}
+button,.btn{cursor:pointer;border:0;border-radius:9px;padding:10px 14px;background:var(--blue);color:#071426;font-weight:700}
+button.secondary{background:#263750;color:var(--text)}input[type=text]{width:100%;padding:11px;border-radius:8px;border:1px solid var(--line);background:#081321;color:var(--text);margin:8px 0}
+.answer{color:var(--muted);font-size:13px;margin-top:8px}.hidden{display:none}.lesson-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+footer{text-align:center;padding:30px;color:var(--muted);border-top:1px solid var(--line)}
+@media(max-width:800px){.wrap{grid-template-columns:1fr}aside{position:static}nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><div class="logo">⚡ PowerShell <span>Academy</span></div><div class="small">Practical training • Windows administration • Automation</div></div>
+ <div class="hero"><div class="eyebrow">Learn by doing</div><h1>Become confident with PowerShell.</h1>
+ <p>A hands-on learning path from command-line fundamentals to real Windows Server administration and automation. Read a concept, run the example in your own lab, and complete the task.</p></div>
+</header>
+<div class="wrap">
+<aside>
+ <h3>YOUR LEARNING PATH</h3>
+ <div class="small" id="progressText">0 of 8 modules completed</div><div class="progress"><div class="bar" id="progressBar"></div></div>
+ <nav id="menu">
+  <a href="#start" class="active">Start here</a><a href="#basics">1. Fundamentals</a><a href="#objects">2. Objects & pipeline</a><a href="#variables">3. Variables & logic</a><a href="#files">4. Files & services</a><a href="#remote">5. Remote administration</a><a href="#ad">6. Active Directory</a><a href="#scripts">7. Functions & scripts</a><a href="#advanced">8. Advanced practice</a><a href="#quiz">Knowledge check</a>
+ </nav>
+ <p class="small">Your completion progress is saved in this browser.</p>
+ <button class="secondary" onclick="resetProgress()">Reset progress</button>
+</aside>
+<main class="content">
+<section id="start">
+ <div class="lesson-head"><h2>Welcome to your PowerShell lab</h2><span class="small">Beginner → Advanced</span></div>
+ <p class="lead">PowerShell is a command-line shell and scripting language built for configuration management and task automation.</p>
+ <div class="grid">
+  <div class="card"><strong>01 · Learn</strong><p>Understand commands, objects, variables, loops and functions.</p></div>
+  <div class="card"><strong>02 · Administer</strong><p>Work with services, event logs, Windows features and remote servers.</p></div>
+  <div class="card"><strong>03 · Automate</strong><p>Build safe scripts with validation, logging and error handling.</p></div>
+ </div>
+ <div class="note"><b>Lab safety:</b> Start with read-only commands. Practice changes in a test VM first. Use approved credentials and follow your organisation's change process.</div>
+ <h3>What you need</h3><ul><li>Windows PowerShell 5.1 or PowerShell 7.</li><li>A test Windows machine or lab server.</li><li>For remote and AD modules, the relevant Windows features, RSAT tools and permissions.</li></ul>
+</section>
+<section id="basics">
+ <h2>1. PowerShell fundamentals</h2><p class="lead">Most commands follow the Verb-Noun naming pattern.</p>
+ <div class="code"><button class="copy" onclick="copyCode(this)">Copy</button>Get-Command
+Get-Help Get-Service
+Get-Service
+Get-Process
+Get-Date
+$PSVersionTable</div>
+ <p><b>Remember:</b> <code>Get-Command</code> discovers commands; <code>Get-Help</code> explains how to use them. Try <code>Get-Help Get-Service -Examples</code>.</p>
+ <div class="task"><b>Practice task</b><p>Find commands related to Windows services, then display the status of the Print Spooler service.</p><button onclick="toggleAnswer('a1')">Show hint</button><p id="a1" class="answer hidden">Try: Get-Command *Service* and Get-Service -Name Spooler</p></div>
+ <label><input type="checkbox" data-module="basics" onchange="saveProgress()"> Mark module complete</label>
+</section>
+<section id="objects">
+ <h2>2. Objects and the pipeline</h2><p class="lead">PowerShell passes .NET objects through the pipeline, not just plain text.</p>
+ <div class="code"><button class="copy" onclick="copyCode(this)">Copy</button>Get-Service | Where-Object Status -eq 'Running'
+Get-Process | Sort-Object CPU -Descending | Select-Object -First 10
+Get-Service | Select-Object Name, Status, DisplayName</div>
+ <p>Use <code>Where-Object</code> to filter, <code>Sort-Object</code> to order and <code>Select-Object</code> to choose properties.</p>
+ <div class="task"><b>Practice task</b><p>Display the five services that start automatically and show only Name and Status.</p><button onclick="toggleAnswer('a2')">Show solution</button><p id="a2" class="answer hidden">Get-Service | Where-Object StartType -eq 'Automatic' | Select-Object -First 5 Name, Status</p></div>
+ <label><input type="checkbox" data-module="objects" onchange="saveProgress()"> Mark module complete</label>
+</section>
+<section id="variables">
+ <h2>3. Variables, conditions and loops</h2><p class="lead">Variables begin with <code>$</code>. Conditions help scripts make decisions.</p>
+ <div class="code"><button class="copy" onclick="copyCode(this)">Copy</button>$server = "SERVER01"
+$count = 5
+
+if ($count -ge 5) {
+    "Threshold reached"
+} else {
+    "Below threshold"
+}
+
+foreach ($number in 1..5) {
+    Write-Output "Check $number"
+}</div>
+ <div class="task"><b>Practice task</b><p>Create a variable containing a server name and print a message saying which server you are checking.</p></div>
+ <label><input type="checkbox" data-module="variables" onchange="saveProgress()"> Mark module complete</label>
+</section>
+<section id="files">
+ <h2>4. Files, event logs and services</h2><p class="lead">Common day-to-day Windows administrator tasks.</p>
+ <div class="code"><button class="copy" onclick="copyCode(this)">Copy</button># List large files (example: files larger than 100 MB)
+Get-ChildItem C:\Logs -File -Recurse -ErrorAction SilentlyContinue |
+  Where-Object Length -gt 100MB |
+  Select-Object FullName, @{N='SizeMB';E={[math]::Round($_.Length/1MB,2)}}
+
+# Recent system errors
+Get-WinEvent -FilterHashtable @{
+  LogName='System'; Level=2; StartTime=(Get-Date).AddDays(-1)
+} -MaxEvents 20
+
+# Inspect a service (read-only)
+Get-Service -Name Spooler | Format-List *</div>
+ <div class="note">Changing service state or deleting files can affect production. Validate the target and obtain approval before making changes.</div>
+ <label><input type="checkbox" data-module="files" onchange="saveProgress()"> Mark module complete</label>
+</section>
+<section id="remote">
+ <h2>5. Remote server administration</h2><p class="lead">Use PowerShell remoting to run commands on approved remote computers.</p>
+ <div class="code"><button class="copy" onclick="copyCode(this)">Copy</button># Test connectivity to the remoting endpoint
+Test-WSMan -ComputerName SERVER01
+
+# Run a read-only command remotely
+Invoke-Command -ComputerName SERVER01 -ScriptBlock {
+    Get-Service | Where-Object Status -eq 'Running'
+}
+
+# Run against a list of servers
+$servers = Get-Content .\servers.txt
+Invoke-Command -ComputerName $servers -ScriptBlock {
+    Get-CimInstance Win32_OperatingSystem |
+      Select-Object CSName, LastBootUpTime
+}</div>
+ <p>Prerequisites include network connectivity, firewall rules, WinRM configuration and suitable permissions. Cross-domain environments may require Kerberos or an approved credential/delegation design.</p>
+ <label><input type="checkbox" data-module="remote" onchange="saveProgress()"> Mark module complete</label>
+</section>
+<section id="ad">
+ <h2>6. Active Directory administration</h2><p class="lead">Examples require the ActiveDirectory module (RSAT) and appropriate permissions.</p>
+ <div class="code"><button class="copy" onclick="copyCode(this)">Copy</button>Import-Module ActiveDirectory
+
+# Find a user
+Get-ADUser -Identity jsmith -Properties Department, Enabled
+
+# List members of a group
+Get-ADGroupMember -Identity "Server-Admins" -Recursive
+
+# Find disabled user accounts
+Search-ADAccount -AccountDisabled -UsersOnly |
+  Select-Object Name, SamAccountName</div>
+ <div class="note">For access requests, compare the user's group membership with the approved reference account and validate nested group membership before changing anything.</div>
+ <label><input type="checkbox" data-module="ad" onchange="saveProgress()"> Mark module complete</label>
+</section>
+<section id="scripts">
+ <h2>7. Functions, parameters and error handling</h2><p class="lead">Reusable functions make scripts easier to test and maintain.</p>
+ <div class="code"><button class="copy" onclick="copyCode(this)">Copy</button>function Get-ServerHealth {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string[]]$ComputerName
+    )
+
+    foreach ($computer in $ComputerName) {
+        try {
+            Test-WSMan -ComputerName $computer -ErrorAction Stop |
+                Out-Null
+            [pscustomobject]@{
+                ComputerName = $computer
+                Remoting      = 'Available'
+                CheckedAt     = Get-Date
+            }
+        }
+        catch {
+            [pscustomobject]@{
+                ComputerName = $computer
+                Remoting      = 'Failed'
+                CheckedAt     = Get-Date
+            }
+        }
+    }
+}
+
+Get-ServerHealth -ComputerName SERVER01, SERVER02</div>
+ <p>Build production scripts with input validation, <code>try/catch</code>, meaningful logs, clear exit codes and a report. Avoid hard-coded passwords.</p>
+ <label><input type="checkbox" data-module="scripts" onchange="saveProgress()"> Mark module complete</label>
+</section>
+<section id="advanced">
+ <h2>8. Advanced administrator practice</h2><p class="lead">Move from one-off commands to reliable tools.</p>
+ <div class="grid">
+  <div class="card"><strong>Inventory</strong><p>Collect OS version, uptime, disk space and services from a server list.</p></div>
+  <div class="card"><strong>Patch validation</strong><p>Check installed updates, pending reboot indicators and required versions.</p></div>
+  <div class="card"><strong>Software audit</strong><p>Read uninstall registry keys and export installed application versions.</p></div>
+  <div class="card"><strong>VMware</strong><p>Use PowerCLI to inventory VMs and report VMware Tools versions.</p></div>
+ </div>
+ <h3>Mini-project: Server health report</h3>
+ <p>Build a script that accepts a CSV of server names, checks remoting, OS details and free disk space, then exports results to CSV. Add a timestamp, error column and transcript log.</p>
+ <label><input type="checkbox" data-module="advanced" onchange="saveProgress()"> Mark module complete</label>
+</section>
+<section id="quiz">
+ <h2>Knowledge check</h2><p class="lead">Choose the best answer.</p>
+ <p><b>Which cmdlet filters objects in a pipeline?</b></p>
+ <label><input type="radio" name="q1" value="a"> Select-Object</label><br>
+ <label><input type="radio" name="q1" value="b"> Where-Object</label><br>
+ <label><input type="radio" name="q1" value="c"> Sort-Object</label><br><br>
+ <button onclick="checkQuiz()">Check answer</button><p id="quizResult" class="answer" aria-live="polite"></p>
+</section>
+</main>
+</div>
+<footer>PowerShell Academy · Practice in a test environment before running administrative changes.</footer>
+<script>
+const keys=['basics','objects','variables','files','remote','ad','scripts','advanced'];
+function saveProgress(){
+ const done=keys.filter(k=>document.querySelector('[data-module="'+k+'"]')?.checked);
+ localStorage.setItem('psAcademyDone',JSON.stringify(done)); updateProgress();
+}
+function updateProgress(){
+ let done=[];try{done=JSON.parse(localStorage.getItem('psAcademyDone')||'[]')}catch(e){}
+ document.querySelectorAll('[data-module]').forEach(x=>x.checked=done.includes(x.dataset.module));
+ document.getElementById('progressText').textContent=done.length+' of '+keys.length+' modules completed';
+ document.getElementById('progressBar').style.width=(done.length/keys.length*100)+'%';
+}
+function resetProgress(){if(confirm('Reset all module progress?')){localStorage.removeItem('psAcademyDone');updateProgress()}}
+function toggleAnswer(id){document.getElementById(id).classList.toggle('hidden')}
+function copyCode(btn){
+ const code=btn.parentElement.innerText.replace(/^Copy\s*/,'');
+ navigator.clipboard?.writeText(code).then(()=>{btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy',1200)}).catch(()=>{btn.textContent='Select code'});
+}
+function checkQuiz(){
+ const answer=document.querySelector('input[name="q1"]:checked');
+ document.getElementById('quizResult').textContent=!answer?'Choose an answer first.':answer.value==='b'?'Correct! Where-Object filters objects based on conditions.':'Not quite. The correct answer is Where-Object.';
+}
+const links=[...document.querySelectorAll('nav a')];
+links.forEach(a=>a.addEventListener('click',()=>{links.forEach(x=>x.classList.remove('active'));a.classList.add('active')}));
+updateProgress();
+</script>
+</body></html>
