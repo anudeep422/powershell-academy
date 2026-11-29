@@ -591,7 +591,7 @@ function nextScenario(){const e=document.getElementById('scenarioSelect');e.sele
 \nloadScenario(document.getElementById('scenarioSelect').value);
 
 const generatorFieldDefs={
-service:[['servers','Server names (comma separated)','SERVER01,SERVER02'],['serviceName','Service name','Spooler'],['action','Action','Check only']],
+service:[['servers','Server names (comma separated)','SERVER01,SERVER02'],['serviceName','Service name','Spooler'],['ticket','Change / ServiceNow ticket number (required for restart)','CHG0000000']],
 uptime:[['servers','Server names (comma separated)','SERVER01,SERVER02']],
 disk:[['servers','Server names (comma separated)','SERVER01,SERVER02'],['threshold','Low free-space threshold (%)','15']],
 software:[['servers','Server names (comma separated)','SERVER01,SERVER02']],
@@ -601,7 +601,7 @@ patch:[['servers','Server names (comma separated)','SERVER01,SERVER02'],['kb','K
 function updateGeneratorFields(){
  const task=document.getElementById('generatorTask').value,fields=generatorFieldDefs[task];
  document.getElementById('generatorFields').innerHTML=fields.map(f=>'<label style="display:block;margin-top:10px"><span class="small">'+f[1]+'</span><input type="text" id="gen_'+f[0]+'" value="'+f[2].replace(/"/g,'&quot;')+'" style="width:100%;padding:10px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#081321;color:var(--text)"></label>').join('');
- if(task==='service')document.getElementById('generatorFields').innerHTML+='<label style="display:block;margin-top:10px"><input type="checkbox" id="gen_confirmRestart"> I explicitly want a restart command included (review and approve before use)</label>';
+ if(task==='service')document.getElementById('generatorFields').innerHTML+='<label style="display:block;padding:9px 0"><input type="checkbox" id="gen_confirmRestart"> Include an interactive restart action (requires ticket and typed confirmation)</label><p class="small">The script will inspect required and dependent services first. Restart-Service -Force may stop and restart dependent services. Review application impact and maintenance approval before running.</p>';
 }
 function genValue(k){return document.getElementById('gen_'+k)?.value.trim()||''}
 function psQuote(s){return "'"+String(s).replace(/'/g,"''")+"'"}
@@ -632,13 +632,48 @@ finally {
  if(task==='service'){
   const name=genValue('serviceName');if(!name){alert('Enter a service name.');return}
   const restart=document.getElementById('gen_confirmRestart').checked;
+  const ticket=genValue('ticket');
+  if(restart&&!ticket){alert('Enter the approved change / ServiceNow ticket number.');return}
   body=`$Servers = ${serverLiteral}
 $ServiceName = ${psQuote(name)}
+$IncludeRestart = ${restart?'$true':'$false'}
+$ChangeTicket = ${psQuote(ticket)}
 foreach ($Computer in $Servers) {
     try {
-        $Service = Get-Service -ComputerName $Computer -Name $ServiceName -ErrorAction Stop
-        [pscustomobject]@{ ComputerName=$Computer; Name=$Service.Name; Status=$Service.Status; StartType=$Service.StartType }
-        ${restart?'# CHANGE: Restart only after confirming impact and approval.\n        # Restart-Service is intentionally not invoked remotely by this template.\n        # Use an approved maintenance workflow for the restart.':'# Check-only mode: no service state is changed.'}
+        Invoke-Command -ComputerName $Computer -ArgumentList $ServiceName,$IncludeRestart,$ChangeTicket -ScriptBlock {
+            param($Name,$DoRestart,$Ticket)
+            $Target = Get-Service -Name $Name -ErrorAction Stop
+            $RequiredServices = @($Target.ServicesDependedOn | Select-Object Name, Status)
+            $DependentServices = @($Target.DependentServices | Select-Object Name, Status)
+            Write-Output "SERVER: $env:COMPUTERNAME"
+            Write-Output "TARGET: $($Target.Name) | STATUS: $($Target.Status)"
+            Write-Output "SERVICES REQUIRED BY TARGET:"
+            if ($RequiredServices.Count) { $RequiredServices | Format-Table -AutoSize } else { Write-Output 'None reported' }
+            Write-Output "SERVICES THAT DEPEND ON TARGET:"
+            if ($DependentServices.Count) { $DependentServices | Format-Table -AutoSize } else { Write-Output 'None reported' }
+
+            if ($DoRestart) {
+                Write-Warning "Change ticket: $Ticket. Confirm application impact and maintenance approval."
+                $ConfirmRestart = Read-Host "Type RESTART to proceed on $env:COMPUTERNAME"
+                if ($ConfirmRestart -cne 'RESTART') { Write-Warning 'Restart cancelled by operator.'; return }
+                # -Force can stop dependent services. Restart-Service then attempts to restart
+                # the target and its dependent services. Review vendor/application guidance.
+                Restart-Service -Name $Name -Force -Confirm:$false -ErrorAction Stop
+                Start-Sleep -Seconds 3
+                $Verified = Get-Service -Name $Name -ErrorAction Stop
+                [pscustomobject]@{
+                    ComputerName = $env:COMPUTERNAME
+                    ServiceName = $Verified.Name
+                    FinalStatus = $Verified.Status
+                    ChangeTicket = $Ticket
+                    VerifiedAt = Get-Date
+                }
+                if ($Verified.Status -ne 'Running') { Write-Warning "Target service is not Running after restart." }
+            }
+            else {
+                Write-Output 'CHECK-ONLY MODE: no service state was changed.'
+            }
+        } -ErrorAction Stop
     }
     catch { Write-Warning "$Computer : $($_.Exception.Message)" }
 }`;
