@@ -60,7 +60,7 @@ body.light .toolbar input{background:#fff;color:#172338}
   <button class="secondary" onclick="exportProgress()">Export my progress</button>
  </div>
  <nav id="menu">
-  <a href="#start" class="active">Start here</a><a href="#basics">1. Fundamentals</a><a href="#objects">2. Objects & pipeline</a><a href="#variables">3. Variables & logic</a><a href="#files">4. Files & services</a><a href="#remote">5. Remote administration</a><a href="#ad">6. Active Directory</a><a href="#scripts">7. Functions & scripts</a><a href="#advanced">8. Advanced practice</a><a href="#patching">9. Patch validation</a><a href="#software">10. Software inventory</a><a href="#vmware">11. VMware PowerCLI</a><a href="#playground">12. Script playground</a><a href="#labs">13. Real-world labs</a><a href="#simulator">14. Troubleshooting simulator</a><a href="#interview">15. Interview preparation</a><a href="#quiz">Knowledge check</a>
+  <a href="#start" class="active">Start here</a><a href="#basics">1. Fundamentals</a><a href="#objects">2. Objects & pipeline</a><a href="#variables">3. Variables & logic</a><a href="#files">4. Files & services</a><a href="#remote">5. Remote administration</a><a href="#ad">6. Active Directory</a><a href="#scripts">7. Functions & scripts</a><a href="#advanced">8. Advanced practice</a><a href="#patching">9. Patch validation</a><a href="#software">10. Software inventory</a><a href="#vmware">11. VMware PowerCLI</a><a href="#playground">12. Script playground</a><a href="#labs">13. Real-world labs</a><a href="#simulator">14. Troubleshooting simulator</a><a href="#interview">15. Interview preparation</a><a href="#hands-on-labs">16. Hands-on labs</a><a href="#quiz">Knowledge check</a>
  </nav>
  <p class="small">Your completion progress is saved in this browser.</p>
  <button class="secondary" onclick="resetProgress()">Reset progress</button>
@@ -363,7 +363,127 @@ Disconnect-VIServer -Confirm:$false</div></div>
   <p class="small">Run administrative commands only on systems where you have authorization. Validate against a lab server first.</p>
  </div>
 </section>
-\n<section id="quiz">
+\n
+<section id="hands-on-labs">
+ <h2>16. PowerShell hands-on administration labs</h2>
+ <p class="lead">Guided exercises based on common Windows Administrator tasks. Each lab has an objective, a safe workflow, commands to study and a validation checklist.</p>
+ <div class="note"><b>Safety first:</b> Use a disposable lab domain or test VMs. Read-only discovery comes first. Do not create accounts, change permissions, restart services, deploy patches or install software in production without authorization, change approval and a rollback plan.</div>
+ <div class="card">
+  <h3>Lab 1 · Active Directory user and group investigation</h3>
+  <p><b>Scenario:</b> A requester says a new employee has less server access than a reference employee. Compare group memberships before changing anything.</p>
+  <ol><li>Confirm the ActiveDirectory module is available.</li><li>Retrieve both users and compare direct group membership.</li><li>Check whether the relevant access group is nested in the target server's local Administrators group.</li><li>Document the evidence and request approval before any membership change.</li></ol>
+  <button class="secondary" onclick="toggleAnswer('labAd')">Show read-only sample commands</button>
+  <div id="labAd" class="hidden code">Import-Module ActiveDirectory
+$NewUser = Get-ADUser -Identity 'new.user' -Properties MemberOf
+$ReferenceUser = Get-ADUser -Identity 'reference.user' -Properties MemberOf
+
+$NewGroups = $NewUser.MemberOf | ForEach-Object { (Get-ADGroup $_).Name }
+$ReferenceGroups = $ReferenceUser.MemberOf | ForEach-Object { (Get-ADGroup $_).Name }
+
+Compare-Object -ReferenceObject $ReferenceGroups -DifferenceObject $NewGroups
+# <= means present only in ReferenceGroups; => means present only in NewGroups</div>
+  <p class="small">Validation: confirm the correct domain, user identities, nested group path and server-local group membership. MemberOf shows direct memberships, not a complete effective-access calculation.</p>
+ </div>
+ <div class="card" style="margin-top:12px">
+  <h3>Lab 2 · Remote service health check</h3>
+  <p><b>Scenario:</b> An application team reports that a Windows service is unavailable on several servers. Collect evidence without restarting anything.</p>
+  <ol><li>Confirm each hostname resolves and is reachable.</li><li>Test WinRM where PowerShell remoting is the approved method.</li><li>Collect service state, startup type and relevant event details.</li><li>Summarize failed or missing results for the application owner.</li></ol>
+  <button class="secondary" onclick="toggleAnswer('labService')">Show sample commands</button>
+  <div id="labService" class="hidden code">$servers = 'SERVER01','SERVER02'
+foreach ($server in $servers) {
+    if (Test-Connection -ComputerName $server -Count 1 -Quiet) {
+        try {
+            Test-WSMan -ComputerName $server -ErrorAction Stop | Out-Null
+            Invoke-Command -ComputerName $server -ScriptBlock {
+                Get-Service -Name 'Spooler' |
+                    Select-Object MachineName, Name, Status, StartType
+            } -ErrorAction Stop
+        }
+        catch {
+            [pscustomobject]@{
+                ComputerName = $server
+                Result = 'Failed'
+                Error = $_.Exception.Message
+            }
+        }
+    }
+    else {
+        [pscustomobject]@{
+            ComputerName = $server
+            Result = 'Unreachable'
+            Error = 'Ping test did not respond'
+        }
+    }
+}</div>
+  <p class="small">Validation: distinguish network failure, WinRM failure, access denied and service-not-found. ICMP may be blocked, so a failed ping alone does not prove the server is down.</p>
+ </div>
+ <div class="card" style="margin-top:12px">
+  <h3>Lab 3 · Patch validation report</h3>
+  <p><b>Scenario:</b> A patch deployment is marked complete, but the validation report is inconsistent. Verify endpoint evidence for a specific KB.</p>
+  <ol><li>Confirm the exact target computer and KB number.</li><li>Query installed hotfix data and Windows update history evidence available to your environment.</li><li>Record last boot time and check pending-reboot indicators used by your organization.</li><li>Compare the endpoint result with Altiris job status, timestamps and return codes.</li></ol>
+  <button class="secondary" onclick="toggleAnswer('labPatch')">Show sample commands</button>
+  <div id="labPatch" class="hidden code">$computer = 'SERVER01'
+$kb = 'KB503xxxx' # Replace with the approved KB to validate
+
+Invoke-Command -ComputerName $computer -ArgumentList $kb -ScriptBlock {
+    param($KB)
+    $os = Get-CimInstance Win32_OperatingSystem
+    $hotfix = Get-HotFix -Id $KB -ErrorAction SilentlyContinue
+    [pscustomobject]@{
+        ComputerName = $env:COMPUTERNAME
+        KB = $KB
+        HotfixFound = [bool]$hotfix
+        InstalledOn = $hotfix.InstalledOn
+        LastBoot = $os.LastBootUpTime
+        CheckedAt = Get-Date
+    }
+}</div>
+  <p class="small">Validation: Get-HotFix queries Win32_QuickFixEngineering and may not report every update type. Use your organization's authoritative update inventory and endpoint logs too.</p>
+ </div>
+ <div class="card" style="margin-top:12px">
+  <h3>Lab 4 · Software inventory across servers</h3>
+  <p><b>Scenario:</b> Prepare a report showing installed application names and versions across a small server list. Start with a read-only registry query.</p>
+  <ol><li>Use an approved server list.</li><li>Read the standard uninstall registry locations remotely.</li><li>Normalize the output into computer, application and version columns.</li><li>Export the results and investigate servers that did not respond.</li></ol>
+  <button class="secondary" onclick="toggleAnswer('labInventory')">Show sample commands</button>
+  <div id="labInventory" class="hidden code">$servers = 'SERVER01','SERVER02'
+$paths = @(
+ 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+ 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+)
+$inventory = foreach ($server in $servers) {
+    try {
+        Invoke-Command -ComputerName $server -ArgumentList (,$paths) -ScriptBlock {
+            param($RegistryPaths)
+            foreach ($path in $RegistryPaths) {
+                Get-ItemProperty -Path $path -ErrorAction SilentlyContinue |
+                    Where-Object DisplayName |
+                    Select-Object @{N='ComputerName';E={$env:COMPUTERNAME}},
+                        DisplayName, DisplayVersion, Publisher
+            }
+        } -ErrorAction Stop
+    }
+    catch {
+        [pscustomobject]@{
+            ComputerName = $server
+            DisplayName = 'QUERY FAILED'
+            DisplayVersion = $_.Exception.Message
+            Publisher = ''
+        }
+    }
+}
+$inventory | Export-Csv '.\SoftwareInventory.csv' -NoTypeInformation</div>
+  <p class="small">Validation: registry inventory does not include every app/package type. Compare with endpoint management inventory where required; protect exported inventory as operational data.</p>
+ </div>
+ <div class="card" style="margin-top:12px">
+  <h3>Lab completion checklist</h3>
+  <label style="display:block;padding:7px"><input type="checkbox"> I confirmed scope, server identity and authorization.</label>
+  <label style="display:block;padding:7px"><input type="checkbox"> I ran read-only discovery before considering changes.</label>
+  <label style="display:block;padding:7px"><input type="checkbox"> I captured timestamps, errors and command output.</label>
+  <label style="display:block;padding:7px"><input type="checkbox"> I validated results and documented next steps.</label>
+ </div>
+</section>
+
+<section id="quiz">
  <h2>Knowledge check</h2><p class="lead">Choose the best answer.</p>
  <p><b>Which cmdlet filters objects in a pipeline?</b></p>
  <label><input type="radio" name="q1" value="a"> Select-Object</label><br>
