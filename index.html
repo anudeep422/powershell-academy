@@ -51,7 +51,7 @@ body.light .toolbar input{background:#fff;color:#172338}
 <div class="wrap">
 <aside>
  <h3>YOUR LEARNING PATH</h3>
- <div class="small" id="progressText">0 of 8 modules completed</div><div class="progress"><div class="bar" id="progressBar"></div></div>
+ <div class="small" id="progressText">0 of 11 modules completed</div><div class="progress"><div class="bar" id="progressBar"></div></div>
 
  <div class="toolbar">
   <label class="small" for="lessonSearch">Find a lesson or command</label>
@@ -60,7 +60,7 @@ body.light .toolbar input{background:#fff;color:#172338}
   <button class="secondary" onclick="exportProgress()">Export my progress</button>
  </div>
  <nav id="menu">
-  <a href="#start" class="active">Start here</a><a href="#basics">1. Fundamentals</a><a href="#objects">2. Objects & pipeline</a><a href="#variables">3. Variables & logic</a><a href="#files">4. Files & services</a><a href="#remote">5. Remote administration</a><a href="#ad">6. Active Directory</a><a href="#scripts">7. Functions & scripts</a><a href="#advanced">8. Advanced practice</a><a href="#patching">9. Patch validation</a><a href="#software">10. Software inventory</a><a href="#vmware">11. VMware PowerCLI</a><a href="#quiz">Knowledge check</a>
+  <a href="#start" class="active">Start here</a><a href="#basics">1. Fundamentals</a><a href="#objects">2. Objects & pipeline</a><a href="#variables">3. Variables & logic</a><a href="#files">4. Files & services</a><a href="#remote">5. Remote administration</a><a href="#ad">6. Active Directory</a><a href="#scripts">7. Functions & scripts</a><a href="#advanced">8. Advanced practice</a><a href="#patching">9. Patch validation</a><a href="#software">10. Software inventory</a><a href="#vmware">11. VMware PowerCLI</a><a href="#playground">12. Script playground</a><a href="#labs">13. Real-world labs</a><a href="#quiz">Knowledge check</a>
  </nav>
  <p class="small">Your completion progress is saved in this browser.</p>
  <button class="secondary" onclick="resetProgress()">Reset progress</button>
@@ -277,6 +277,31 @@ Disconnect-VIServer -Server 'vcenter.example.com' -Confirm:$false</div>
  <div class="note">Replace the example vCenter hostname with an approved endpoint. Never place passwords in scripts; use your organisation's approved authentication method.</div>
  <label><input type="checkbox" data-module="vmware" onchange="saveProgress()"> Mark module complete</label>
 </section>
+
+<section id="playground"><h2>12. PowerShell script playground</h2>
+<p class="lead">Draft, edit and save scripts here. This browser editor cannot execute PowerShell. Copy or download your script and run it in a trusted Windows lab.</p>
+<label class="small" for="playgroundExample">Load a starter example</label>
+<select id="playgroundExample" onchange="loadPlaygroundExample(this.value)" style="width:100%;padding:10px;margin:8px 0;background:#081321;color:var(--text);border:1px solid var(--line);border-radius:8px">
+<option value="">Choose an example...</option><option value="services">Running services</option><option value="disk">Disk space</option><option value="uptime">Server uptime</option><option value="event">System errors</option><option value="inventory">OS inventory</option></select>
+<textarea id="scriptEditor" spellcheck="false" aria-label="PowerShell script editor" placeholder="# Write or paste your PowerShell script here" style="width:100%;min-height:260px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#07101d;color:#c8e6ff;font:13px/1.6 ui-monospace,Consolas,monospace"></textarea>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button onclick="copyPlayground()">Copy script</button><button class="secondary" onclick="downloadPlayground()">Download .ps1</button><button class="secondary" onclick="clearPlayground()">Clear</button></div>
+<div class="note"><b>Safety:</b> This is an editor, not a PowerShell runtime. Review scripts, use test systems first, and never paste credentials or secrets here.</div></section>
+<section id="labs"><h2>13. Ten real-world Windows administrator labs</h2><p class="lead">Use a test environment. These exercises are read-only evidence-gathering tasks.</p>
+<div class="task"><b>Lab 1 · Service investigation</b><p>Find stopped automatic services.</p><div class="code">Get-CimInstance Win32_Service | Where-Object {$_.StartMode -eq 'Auto' -and $_.State -ne 'Running'} | Select-Object Name, State, StartMode</div></div>
+<div class="task"><b>Lab 2 · Disk capacity</b><p>Report free space on fixed disks.</p><div class="code">Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" | Select-Object DeviceID, @{N='FreeGB';E={[math]::Round($_.FreeSpace/1GB,2)}}, @{N='FreePercent';E={[math]::Round(100*$_.FreeSpace/$_.Size,1)}}</div></div>
+<div class="task"><b>Lab 3 · Server uptime</b><p>Calculate OS uptime.</p><div class="code">$os = Get-CimInstance Win32_OperatingSystem
+(Get-Date) - $os.LastBootUpTime</div></div>
+<div class="task"><b>Lab 4 · Event log triage</b><p>Review recent System errors.</p><div class="code">Get-WinEvent -FilterHashtable @{LogName='System';Level=2;StartTime=(Get-Date).AddDays(-1)} -MaxEvents 20 | Select-Object TimeCreated, Id, ProviderName, Message</div></div>
+<div class="task"><b>Lab 5 · WinRM connectivity</b><p>Test an approved lab server.</p><div class="code">Test-WSMan -ComputerName 'SERVER01' -ErrorAction Stop</div></div>
+<div class="task"><b>Lab 6 · AD group membership</b><p>List nested members; requires RSAT and permissions.</p><div class="code">Get-ADGroupMember -Identity 'Lab-Server-Admins' -Recursive | Select-Object Name, SamAccountName, objectClass</div></div>
+<div class="task"><b>Lab 7 · Local administrators</b><p>Audit local Administrators membership.</p><div class="code">Get-LocalGroupMember -Group 'Administrators' | Select-Object Name, ObjectClass, PrincipalSource</div></div>
+<div class="task"><b>Lab 8 · Patch evidence</b><p>Collect recent installed hotfixes and compare with your patch platform.</p><div class="code">Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 20 HotFixID, Description, InstalledOn</div></div>
+<div class="task"><b>Lab 9 · Software inventory</b><p>Read application names and versions from registry.</p><div class="code">$paths = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+Get-ItemProperty $paths -ErrorAction SilentlyContinue | Where-Object DisplayName | Select-Object DisplayName, DisplayVersion, Publisher</div></div>
+<div class="task"><b>Lab 10 · VMware inventory</b><p>Export a read-only VM inventory; requires VMware PowerCLI.</p><div class="code">Connect-VIServer -Server 'vcenter.lab.local'
+Get-VM | Select-Object Name, PowerState, NumCpu, MemoryGB | Export-Csv .\VMInventory.csv -NoTypeInformation
+Disconnect-VIServer -Confirm:$false</div></div>
+<div class="note">For each lab, record the objective, command, expected output, actual result and errors. Use approved lab endpoints and credentials.</div></section>
 <section id="quiz">
  <h2>Knowledge check</h2><p class="lead">Choose the best answer.</p>
  <p><b>Which cmdlet filters objects in a pipeline?</b></p>
@@ -327,6 +352,19 @@ function checkQuiz(){
  const answer=document.querySelector('input[name="q1"]:checked');
  document.getElementById('quizResult').textContent=!answer?'Choose an answer first.':answer.value==='b'?'Correct! Where-Object filters objects based on conditions.':'Not quite. The correct answer is Where-Object.';
 }
+
+const playgroundExamples={
+services:"Get-Service | Where-Object Status -eq 'Running' | Select-Object -First 20 Name, Status",
+disk:"Get-CimInstance Win32_LogicalDisk -Filter \"DriveType=3\" | Select-Object DeviceID, @{N='FreeGB';E={[math]::Round($_.FreeSpace/1GB,2)}}",
+uptime:"$os = Get-CimInstance Win32_OperatingSystem\n[pscustomobject]@{ComputerName=$env:COMPUTERNAME;LastBoot=$os.LastBootUpTime;Uptime=(Get-Date)-$os.LastBootUpTime}",
+event:"Get-WinEvent -FilterHashtable @{LogName='System';Level=2;StartTime=(Get-Date).AddDays(-1)} -MaxEvents 20 | Select-Object TimeCreated, Id, ProviderName, Message",
+inventory:"Get-CimInstance Win32_OperatingSystem | Select-Object CSName, Caption, Version, LastBootUpTime"
+};
+function loadPlaygroundExample(k){if(k&&playgroundExamples[k])document.getElementById('scriptEditor').value=playgroundExamples[k]}
+async function copyPlayground(){const v=document.getElementById('scriptEditor').value;if(!v.trim()){alert('Write or load a script first.');return}try{await navigator.clipboard.writeText(v);alert('Script copied.')}catch(e){alert('Clipboard unavailable; select and copy manually.')}}
+function downloadPlayground(){const v=document.getElementById('scriptEditor').value;if(!v.trim()){alert('Write or load a script first.');return}const u=URL.createObjectURL(new Blob([v],{type:'text/plain'}));const a=document.createElement('a');a.href=u;a.download='PowerShell-Lab.ps1';a.click();URL.revokeObjectURL(u)}
+function clearPlayground(){if(confirm('Clear the script editor?')){document.getElementById('scriptEditor').value='';document.getElementById('playgroundExample').value=''}}
+
 const links=[...document.querySelectorAll('nav a')];
 links.forEach(a=>a.addEventListener('click',()=>{links.forEach(x=>x.classList.remove('active'));a.classList.add('active')}));
 updateProgress();
