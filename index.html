@@ -60,7 +60,7 @@ body.light .toolbar input{background:#fff;color:#172338}
   <button class="secondary" onclick="exportProgress()">Export my progress</button>
  </div>
  <nav id="menu">
-  <a href="#start" class="active">Start here</a><a href="#basics">1. Fundamentals</a><a href="#objects">2. Objects & pipeline</a><a href="#variables">3. Variables & logic</a><a href="#files">4. Files & services</a><a href="#remote">5. Remote administration</a><a href="#ad">6. Active Directory</a><a href="#scripts">7. Functions & scripts</a><a href="#advanced">8. Advanced practice</a><a href="#patching">9. Patch validation</a><a href="#software">10. Software inventory</a><a href="#vmware">11. VMware PowerCLI</a><a href="#playground">12. Script playground</a><a href="#labs">13. Real-world labs</a><a href="#simulator">14. Troubleshooting simulator</a><a href="#quiz">Knowledge check</a>
+  <a href="#start" class="active">Start here</a><a href="#basics">1. Fundamentals</a><a href="#objects">2. Objects & pipeline</a><a href="#variables">3. Variables & logic</a><a href="#files">4. Files & services</a><a href="#remote">5. Remote administration</a><a href="#ad">6. Active Directory</a><a href="#scripts">7. Functions & scripts</a><a href="#advanced">8. Advanced practice</a><a href="#patching">9. Patch validation</a><a href="#software">10. Software inventory</a><a href="#vmware">11. VMware PowerCLI</a><a href="#playground">12. Script playground</a><a href="#labs">13. Real-world labs</a><a href="#simulator">14. Troubleshooting simulator</a><a href="#interview">15. Interview preparation</a><a href="#quiz">Knowledge check</a>
  </nav>
  <p class="small">Your completion progress is saved in this browser.</p>
  <button class="secondary" onclick="resetProgress()">Reset progress</button>
@@ -329,7 +329,41 @@ Disconnect-VIServer -Confirm:$false</div></div>
  </div>
  <div class="note"><b>Method:</b> Confirm scope and impact → collect evidence → isolate the layer → test a hypothesis → make an approved change → validate and document. Do not make production changes just to complete a quiz.</div>
 </section>
-<section id="quiz">
+
+<section id="interview">
+ <h2>15. PowerShell interview preparation center</h2>
+ <p class="lead">Practice practical questions for Windows Server and infrastructure automation roles. Answer first, then reveal the explanation.</p>
+ <div class="card">
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+   <label for="interviewTopic"><b>Topic</b></label>
+   <select id="interviewTopic" onchange="resetInterview()" style="padding:10px;border-radius:8px;background:#081321;color:var(--text);border:1px solid var(--line)">
+    <option value="all">All topics</option><option value="PowerShell">PowerShell</option><option value="Windows Server">Windows Server</option><option value="Active Directory">Active Directory</option><option value="Remoting & security">Remoting & security</option><option value="Patching & VMware">Patching & VMware</option>
+   </select>
+   <span class="small" id="interviewCount"></span>
+  </div>
+  <h3 id="interviewQuestion" style="margin-top:18px"></h3>
+  <div id="interviewOptions"></div>
+  <button onclick="checkInterview()">Check answer</button>
+  <button class="secondary" onclick="revealInterview()">Reveal explanation</button>
+  <button class="secondary" onclick="nextInterview()">Next question</button>
+  <p class="answer" id="interviewFeedback" aria-live="polite"></p>
+  <p class="small" id="interviewScore">Session score: 0 / 0</p>
+ </div>
+ <div class="card" style="margin-top:14px">
+  <h3>Mock interview prompts</h3>
+  <p class="small">Use these prompts to practise explaining your approach aloud. This is a self-practice area, not a live AI interviewer.</p>
+  <p id="mockPrompt">Describe how you would troubleshoot a failed PowerShell remoting connection to a server in another domain.</p>
+  <button class="secondary" onclick="nextMockPrompt()">New interview prompt</button>
+ </div>
+ <div class="card" style="margin-top:14px">
+  <h3>Coding exercise</h3>
+  <p>Write a PowerShell command that lists stopped services on a remote server named SERVER01. Think about remoting and output before revealing the sample solution.</p>
+  <button class="secondary" onclick="toggleAnswer('interviewCodeAnswer')">Show sample solution</button>
+  <div id="interviewCodeAnswer" class="hidden code">Invoke-Command -ComputerName SERVER01 -ScriptBlock { Get-Service | Where-Object Status -eq 'Stopped' | Select-Object Name, Status }</div>
+  <p class="small">Run administrative commands only on systems where you have authorization. Validate against a lab server first.</p>
+ </div>
+</section>
+\n<section id="quiz">
  <h2>Knowledge check</h2><p class="lead">Choose the best answer.</p>
  <p><b>Which cmdlet filters objects in a pipeline?</b></p>
  <label><input type="radio" name="q1" value="a"> Select-Object</label><br>
@@ -406,7 +440,50 @@ function loadScenario(k){const x=scenarios[k];document.getElementById('scenarioB
 function checkScenario(){const k=document.getElementById('scenarioSelect').value,x=scenarios[k],a=document.querySelector('input[name="scenarioAnswer"]:checked');if(!a){document.getElementById('scenarioFeedback').textContent='Choose an answer first.';return}if(!scenarioAnswered[k]&&Number(a.value)===x.correct)scenarioScore++;scenarioAnswered[k]=true;document.getElementById('scenarioFeedback').textContent=(Number(a.value)===x.correct?'Correct. ':'Review this choice. ')+x.why;document.getElementById('scenarioScore').textContent='Score: '+scenarioScore+' / 6';}
 function showScenarioHint(){const k=document.getElementById('scenarioSelect').value;document.getElementById('scenarioFeedback').textContent='Hint: '+scenarios[k].hint}
 function nextScenario(){const e=document.getElementById('scenarioSelect');e.selectedIndex=(e.selectedIndex+1)%e.options.length;loadScenario(e.value)}
-\nloadScenario(document.getElementById('scenarioSelect').value);\nconst links=[...document.querySelectorAll('nav a')];
+\nloadScenario(document.getElementById('scenarioSelect').value);\n
+const interviewQuestions=[
+{t:"PowerShell",q:"Which cmdlet filters objects in the pipeline?",o:["Select-Object","Where-Object","Sort-Object"],a:1,e:"Where-Object evaluates a condition for each input object and passes matching objects onward."},
+{t:"PowerShell",q:"What does Get-Member help you discover?",o:["Object properties and methods","Installed Windows updates only","Firewall rules"],a:0,e:"Get-Member reveals an object's type, properties, methods and other members."},
+{t:"PowerShell",q:"Which variable represents the most recent error record?",o:["$LASTEXITCODE","$Error[0]","$_"],a:1,e:"$Error is an automatic collection; $Error[0] is the most recent error record. $LASTEXITCODE is for native process exit codes."},
+{t:"PowerShell",q:"What is the purpose of -WhatIf on supported cmdlets?",o:["Runs the command twice","Shows intended changes without performing them","Suppresses all errors"],a:1,e:"-WhatIf previews the impact of a supported operation. It is a safety aid, not a substitute for testing."},
+{t:"PowerShell",q:"How do you display only Name and Status from service objects?",o:["Select-Object Name,Status","Where-Object Name,Status","Sort-Object Name,Status"],a:0,e:"Select-Object chooses properties for output."},
+{t:"PowerShell",q:"What does $_ usually represent inside a pipeline script block?",o:["The local computer","The current pipeline object","The last exit code"],a:1,e:"$_ (also $PSItem) represents the current pipeline object."},
+{t:"PowerShell",q:"Which construct is best for guaranteed cleanup such as closing a resource?",o:["finally","begin","break"],a:0,e:"A finally block runs after try/catch processing, making it suitable for cleanup."},
+{t:"PowerShell",q:"What does [PSCustomObject] help create?",o:["A custom object with named properties","A Windows service","A scheduled task"],a:0,e:"[PSCustomObject] creates structured objects that work naturally with the pipeline."},
+{t:"Windows Server",q:"Which cmdlet retrieves Windows services?",o:["Get-Process","Get-Service","Get-EventLog"],a:1,e:"Get-Service returns service objects and their status."},
+{t:"Windows Server",q:"Which command displays recent System log errors using the modern event cmdlet?",o:["Get-WinEvent","Get-HotFix","Get-Content"],a:0,e:"Get-WinEvent supports filtering event logs efficiently."},
+{t:"Windows Server",q:"Which cmdlet provides OS and hardware information through CIM?",o:["Get-CimInstance","Get-ChildItem","Get-Acl"],a:0,e:"Get-CimInstance queries CIM classes such as Win32_OperatingSystem."},
+{t:"Windows Server",q:"What should you check before restarting a production service?",o:["Only whether your console is elevated","Impact, dependencies, owner approval and recovery plan","Nothing if the service is stopped"],a:1,e:"Assess business impact, dependencies, change approval and rollback/recovery steps first."},
+{t:"Windows Server",q:"Which command reports logical disk free space via CIM?",o:["Get-CimInstance Win32_LogicalDisk","Get-Service Win32_LogicalDisk","Get-ItemProperty Disk"],a:0,e:"Win32_LogicalDisk exposes size and free-space values; filter DriveType=3 for local disks."},
+{t:"Windows Server",q:"What does Test-Path commonly verify?",o:["Whether a path exists","Whether a service is running","Whether a port is open"],a:0,e:"Test-Path returns a Boolean indicating whether a filesystem or provider path exists."},
+{t:"Active Directory",q:"Which module provides Get-ADUser?",o:["ActiveDirectory","DnsServer","WebAdministration"],a:0,e:"Get-ADUser is provided by the ActiveDirectory PowerShell module."},
+{t:"Active Directory",q:"Which parameter searches users by an LDAP filter with Get-ADUser?",o:["-LDAPFilter","-ComputerName","-CredentialOnly"],a:0,e:"-LDAPFilter accepts an LDAP query string; -Filter uses the AD PowerShell expression language."},
+{t:"Active Directory",q:"A new user is in a domain group but lacks local admin rights. What should you verify?",o:["Whether that group is nested in the server's local Administrators group","Whether the user can browse the internet","Whether the user's mailbox exists"],a:0,e:"Check effective group nesting and local group membership on the target server, plus token refresh/logon context."},
+{t:"Active Directory",q:"Which command displays resultant Group Policy for a computer/user?",o:["gpresult /h report.html","ipconfig /flushdns","net use"],a:0,e:"gpresult /h generates an HTML report showing applied and denied GPOs and filtering details."},
+{t:"Active Directory",q:"What does Get-ADGroupMember return?",o:["Members of an AD group","All domain controllers","GPO links"],a:0,e:"Get-ADGroupMember enumerates users, groups and computers that are members of a group."},
+{t:"Remoting & security",q:"Which cmdlet tests whether a WinRM endpoint responds?",o:["Test-WSMan","Test-Path","Test-NetConnection -Ping"],a:0,e:"Test-WSMan checks whether the WinRM service responds to a WS-Management request."},
+{t:"Remoting & security",q:"Which cmdlet runs commands on remote computers?",o:["Invoke-Command","Start-Process","Enter-PSSession only"],a:0,e:"Invoke-Command executes commands remotely and is useful for parallel multi-computer administration."},
+{t:"Remoting & security",q:"Why should TrustedHosts not be set to * casually?",o:["It disables DNS","It broadly trusts remote hosts for certain workgroup scenarios","It removes local admin"],a:1,e:"A wildcard broadens trust and can weaken protections. Prefer Kerberos where possible and narrowly scoped configuration when required."},
+{t:"Remoting & security",q:"What is a safer credential practice for scripts?",o:["Hard-code passwords","Store passwords in plain text files","Use approved secret management and least privilege"],a:2,e:"Use an organization-approved vault/secret manager, scoped permissions and least privilege. Never embed credentials in scripts."},
+{t:"Remoting & security",q:"What does Just Enough Administration (JEA) provide?",o:["Role-based constrained PowerShell administration","Full domain admin access","Automatic patch deployment"],a:0,e:"JEA limits which commands and resources delegated users can access through PowerShell endpoints."},
+{t:"Patching & VMware",q:"A patch job says successful but the KB is missing. What is the best next step?",o:["Assume the patch installed","Verify target identity, update history, applicability, reboot state and deployment logs","Repeat installation indefinitely"],a:1,e:"Correlate endpoint evidence with the patch platform result for the same machine and time window."},
+{t:"Patching & VMware",q:"Which cmdlet lists installed hotfixes (where reported by Windows)?",o:["Get-HotFix","Get-Update","Get-Patch"],a:0,e:"Get-HotFix queries Win32_QuickFixEngineering; it does not represent every update type."},
+{t:"Patching & VMware",q:"Which PowerCLI cmdlet connects to vCenter?",o:["Connect-VIServer","Connect-VMHost","Open-vCenter"],a:0,e:"Connect-VIServer establishes a PowerCLI connection to vCenter Server or an ESXi host."},
+{t:"Patching & VMware",q:"Which cmdlet retrieves virtual machines in PowerCLI?",o:["Get-VM","Get-Guest","Get-VirtualMachineList"],a:0,e:"Get-VM returns virtual machine objects from the connected vSphere environment."},
+{t:"Patching & VMware",q:"Before upgrading VMware Tools across many VMs, what should you do?",o:["Run against every VM immediately","Pilot on a small approved group and validate compatibility, snapshots/backup policy and reboot needs","Disable monitoring"],a:1,e:"Use a controlled pilot, check application constraints and maintenance windows, then expand in batches with validation."},
+{t:"Patching & VMware",q:"What should a patch validation report include?",o:["Only a green status","Target identity, KB/package, installed state, timestamp, reboot status and evidence","Only the operator name"],a:1,e:"A useful report is traceable and includes endpoint identity, update details, execution evidence and validation outcome."}
+];
+let interviewIndex=0,interviewScore=0,interviewAnswered={};
+function filteredInterview(){const t=document.getElementById('interviewTopic').value;return interviewQuestions.map((q,i)=>({...q,id:i})).filter(q=>t==='all'||q.t===t)}
+function renderInterview(){const list=filteredInterview();if(!list.length)return;interviewIndex=Math.min(interviewIndex,list.length-1);const q=list[interviewIndex];document.getElementById('interviewCount').textContent='Question '+(interviewIndex+1)+' of '+list.length+' · '+q.t;document.getElementById('interviewQuestion').textContent=q.q;document.getElementById('interviewOptions').innerHTML=q.o.map((v,i)=>'<label style="display:block;padding:9px;margin:6px 0;border:1px solid var(--line);border-radius:8px"><input type="radio" name="interviewAnswer" value="'+i+'"> '+v+'</label>').join('');document.getElementById('interviewFeedback').textContent='';}
+function checkInterview(){const q=filteredInterview()[interviewIndex],a=document.querySelector('input[name="interviewAnswer"]:checked');if(!a){document.getElementById('interviewFeedback').textContent='Choose an answer first.';return}if(!interviewAnswered[q.id]&&Number(a.value)===q.a)interviewScore++;interviewAnswered[q.id]=true;document.getElementById('interviewFeedback').textContent=(Number(a.value)===q.a?'Correct. ':'Not quite. ')+q.e;document.getElementById('interviewScore').textContent='Session score: '+interviewScore+' / '+Object.keys(interviewAnswered).length;}
+function revealInterview(){const q=filteredInterview()[interviewIndex];document.getElementById('interviewFeedback').textContent='Answer: '+q.o[q.a]+'. '+q.e;}
+function nextInterview(){const n=filteredInterview().length;interviewIndex=(interviewIndex+1)%n;renderInterview();}
+function resetInterview(){interviewIndex=0;renderInterview();}
+const mockPrompts=["Explain how you would troubleshoot a failed PowerShell remoting connection across two domains.","How would you safely validate monthly patches across hundreds of Windows servers?","A server is slow and CPU is high. Which evidence would you collect before taking action?","A GPO is linked but not applying. Walk through your troubleshooting method.","How would you design a reusable script to install software on multiple customer servers with logging and rollback considerations?","Describe how you would upgrade VMware Tools across a fleet while minimizing risk."];
+let mockIndex=0;function nextMockPrompt(){mockIndex=(mockIndex+1)%mockPrompts.length;document.getElementById('mockPrompt').textContent=mockPrompts[mockIndex];}
+renderInterview();
+\nconst links=[...document.querySelectorAll('nav a')];
 links.forEach(a=>a.addEventListener('click',()=>{links.forEach(x=>x.classList.remove('active'));a.classList.add('active')}));
 updateProgress();
 </script>
