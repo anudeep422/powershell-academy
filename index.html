@@ -31,6 +31,15 @@ button.secondary{background:#263750;color:var(--text)}input[type=text]{width:100
 .answer{color:var(--muted);font-size:13px;margin-top:8px}.hidden{display:none}.lesson-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 footer{text-align:center;padding:30px;color:var(--muted);border-top:1px solid var(--line)}
 @media(max-width:800px){.wrap{grid-template-columns:1fr}aside{position:static}nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.toolbar{display:grid;gap:8px;margin:14px 0;padding:12px;background:var(--panel2);border:1px solid var(--line);border-radius:10px}
+.toolbar input{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#081321;color:var(--text)}
+section[hidden]{display:none}
+body.light{--bg:#f3f6fb;--panel:#fff;--panel2:#edf3fa;--text:#172338;--muted:#52647c;--line:#d6e0ec}
+body.light .code{background:#172338;color:#eaf3ff}
+body.light .note{background:#e8f6f5;color:#173c43}
+body.light .toolbar input{background:#fff;color:#172338}
+@media(max-width:800px){.toolbar{grid-template-columns:1fr}nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -43,8 +52,15 @@ footer{text-align:center;padding:30px;color:var(--muted);border-top:1px solid va
 <aside>
  <h3>YOUR LEARNING PATH</h3>
  <div class="small" id="progressText">0 of 8 modules completed</div><div class="progress"><div class="bar" id="progressBar"></div></div>
+
+ <div class="toolbar">
+  <label class="small" for="lessonSearch">Find a lesson or command</label>
+  <input id="lessonSearch" type="text" placeholder="Search: AD, services, WinRM..." oninput="filterLessons(this.value)" />
+  <button class="secondary" onclick="toggleTheme()">Toggle theme</button>
+  <button class="secondary" onclick="exportProgress()">Export my progress</button>
+ </div>
  <nav id="menu">
-  <a href="#start" class="active">Start here</a><a href="#basics">1. Fundamentals</a><a href="#objects">2. Objects & pipeline</a><a href="#variables">3. Variables & logic</a><a href="#files">4. Files & services</a><a href="#remote">5. Remote administration</a><a href="#ad">6. Active Directory</a><a href="#scripts">7. Functions & scripts</a><a href="#advanced">8. Advanced practice</a><a href="#quiz">Knowledge check</a>
+  <a href="#start" class="active">Start here</a><a href="#basics">1. Fundamentals</a><a href="#objects">2. Objects & pipeline</a><a href="#variables">3. Variables & logic</a><a href="#files">4. Files & services</a><a href="#remote">5. Remote administration</a><a href="#ad">6. Active Directory</a><a href="#scripts">7. Functions & scripts</a><a href="#advanced">8. Advanced practice</a><a href="#patching">9. Patch validation</a><a href="#software">10. Software inventory</a><a href="#vmware">11. VMware PowerCLI</a><a href="#quiz">Knowledge check</a>
  </nav>
  <p class="small">Your completion progress is saved in this browser.</p>
  <button class="secondary" onclick="resetProgress()">Reset progress</button>
@@ -196,6 +212,71 @@ Get-ServerHealth -ComputerName SERVER01, SERVER02</div>
  <p>Build a script that accepts a CSV of server names, checks remoting, OS details and free disk space, then exports results to CSV. Add a timestamp, error column and transcript log.</p>
  <label><input type="checkbox" data-module="advanced" onchange="saveProgress()"> Mark module complete</label>
 </section>
+
+<section id="patching">
+ <h2>9. Patch validation and reboot checks</h2>
+ <p class="lead">Build a repeatable, read-only patch validation report before and after maintenance windows.</p>
+ <div class="code"><button class="copy" onclick="copyCode(this)">Copy</button>$servers = Get-Content .\\servers.txt
+$results = foreach ($server in $servers) {
+    try {
+        Invoke-Command -ComputerName $server -ErrorAction Stop -ScriptBlock {
+            $os = Get-CimInstance Win32_OperatingSystem
+            $hotfix = Get-HotFix | Sort-Object InstalledOn -Descending |
+                Select-Object -First 1
+            [pscustomobject]@{
+                ComputerName = $env:COMPUTERNAME
+                LastBoot     = $os.LastBootUpTime
+                LatestHotFix = $hotfix.HotFixID
+                InstalledOn  = $hotfix.InstalledOn
+                Status       = 'Success'
+            }
+        }
+    } catch {
+        [pscustomobject]@{
+            ComputerName = $server
+            LastBoot = $null; LatestHotFix = $null
+            InstalledOn = $null; Status = $_.Exception.Message
+        }
+    }
+}
+$results | Export-Csv .\\PatchValidation.csv -NoTypeInformation</div>
+ <div class="note">Get-HotFix is useful for a basic view but does not represent every update-management state. Compare with your approved patching platform and maintenance records.</div>
+ <label><input type="checkbox" data-module="patching" onchange="saveProgress()"> Mark module complete</label>
+</section>
+<section id="software">
+ <h2>10. Software inventory</h2>
+ <p class="lead">Collect installed application names and versions from the uninstall registry keys. Run locally or through approved remoting.</p>
+ <div class="code"><button class="copy" onclick="copyCode(this)">Copy</button>$paths = @(
+ 'HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*',
+ 'HKLM:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'
+)
+$apps = foreach ($path in $paths) {
+    Get-ItemProperty $path -ErrorAction SilentlyContinue |
+        Where-Object DisplayName |
+        Select-Object DisplayName, DisplayVersion, Publisher
+}
+$apps | Sort-Object DisplayName -Unique |
+    Export-Csv .\\SoftwareInventory.csv -NoTypeInformation</div>
+ <div class="task"><b>Practice task</b><p>Export the inventory and filter it to show only applications published by Microsoft.</p><button onclick="toggleAnswer('a10')">Show hint</button><p id="a10" class="answer hidden">Add: Where-Object Publisher -Like '*Microsoft*' before Export-Csv.</p></div>
+ <label><input type="checkbox" data-module="software" onchange="saveProgress()"> Mark module complete</label>
+</section>
+<section id="vmware">
+ <h2>11. VMware PowerCLI fundamentals</h2>
+ <p class="lead">Use PowerCLI for inventory and reporting across vCenter environments. Start with read-only commands.</p>
+ <div class="code"><button class="copy" onclick="copyCode(this)">Copy</button>Import-Module VMware.PowerCLI
+# Connect to your approved vCenter
+Connect-VIServer -Server 'vcenter.example.com'
+# VM inventory
+Get-VM | Select-Object Name, PowerState, NumCpu, MemoryGB
+# VMware Tools status and version
+Get-VM | Select-Object Name,
+    @{N='ToolsStatus';E={$_.ExtensionData.Guest.ToolsStatus}},
+    @{N='ToolsVersion';E={$_.ExtensionData.Guest.ToolsVersion}}
+# Disconnect when finished
+Disconnect-VIServer -Server 'vcenter.example.com' -Confirm:$false</div>
+ <div class="note">Replace the example vCenter hostname with an approved endpoint. Never place passwords in scripts; use your organisation's approved authentication method.</div>
+ <label><input type="checkbox" data-module="vmware" onchange="saveProgress()"> Mark module complete</label>
+</section>
 <section id="quiz">
  <h2>Knowledge check</h2><p class="lead">Choose the best answer.</p>
  <p><b>Which cmdlet filters objects in a pipeline?</b></p>
@@ -208,7 +289,7 @@ Get-ServerHealth -ComputerName SERVER01, SERVER02</div>
 </div>
 <footer>PowerShell Academy · Practice in a test environment before running administrative changes.</footer>
 <script>
-const keys=['basics','objects','variables','files','remote','ad','scripts','advanced'];
+const keys=['basics','objects','variables','files','remote','ad','scripts','advanced','patching','software','vmware'];
 function saveProgress(){
  const done=keys.filter(k=>document.querySelector('[data-module="'+k+'"]')?.checked);
  localStorage.setItem('psAcademyDone',JSON.stringify(done)); updateProgress();
@@ -221,6 +302,23 @@ function updateProgress(){
 }
 function resetProgress(){if(confirm('Reset all module progress?')){localStorage.removeItem('psAcademyDone');updateProgress()}}
 function toggleAnswer(id){document.getElementById(id).classList.toggle('hidden')}
+function filterLessons(query){
+ const q=query.toLowerCase().trim();
+ document.querySelectorAll('main section').forEach(section=>{
+   section.hidden=!!q && !section.innerText.toLowerCase().includes(q);
+ });
+}
+function toggleTheme(){
+ document.body.classList.toggle('light');
+ localStorage.setItem('psAcademyTheme',document.body.classList.contains('light')?'light':'dark');
+}
+function exportProgress(){
+ let done=[];try{done=JSON.parse(localStorage.getItem('psAcademyDone')||'[]')}catch(e){}
+ const report={course:'PowerShell Academy',completedModules:done,totalModules:keys.length,exportedAt:new Date().toISOString()};
+ const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob);const a=document.createElement('a');
+ a.href=url;a.download='powershell-academy-progress.json';a.click();URL.revokeObjectURL(url);
+}
 function copyCode(btn){
  const code=btn.parentElement.innerText.replace(/^Copy\s*/,'');
  navigator.clipboard?.writeText(code).then(()=>{btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy',1200)}).catch(()=>{btn.textContent='Select code'});
